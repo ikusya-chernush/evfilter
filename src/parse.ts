@@ -1,5 +1,5 @@
 import type { ParseIssue, TopicEntry, TopicPosition, TopicResult, WindowResult } from "./types.ts";
-import { TOPIC_PATTERN } from "./types.ts";
+import { ADDRESS_PATTERN, MAX_CHUNK, TOPIC_PATTERN } from "./types.ts";
 
 export function parseWindow(raw: string): WindowResult {
   const parts = raw.trim().split("-");
@@ -50,4 +50,24 @@ export function parseTopics(entries: readonly TopicEntry[]): TopicResult {
     positions.push(group);
   }
   return { ok: true, positions };
+}
+
+export function parseAddress(raw: string): { ok: true; address: string } | { ok: false; issue: ParseIssue } {
+  const address = raw.trim().toLowerCase();
+  if (!ADDRESS_PATTERN.test(address)) {
+    return { ok: false, issue: { field: "address", message: `address must be 20 bytes of hex, got "${raw}"` } };
+  }
+  return { ok: true, address };
+}
+
+export function parseChunk(raw: string): { ok: true; chunkSize: number } | { ok: false; issue: ParseIssue } {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return { ok: false, issue: { field: "chunk", message: "chunk size must be a positive integer" } };
+  }
+  const chunkSize = Number(trimmed);
+  if (!Number.isSafeInteger(chunkSize) || chunkSize < 1 || chunkSize > MAX_CHUNK) {
+    return { ok: false, issue: { field: "chunk", message: `chunk size must be between 1 and ${MAX_CHUNK}` } };
+  }
+  return { ok: true, chunkSize };
 }
