@@ -61,6 +61,13 @@ test("parseTopics rejects short topics", () => {
   assert.equal(result.issue.field, "topic");
 });
 
+test("parseTopics returns no positions for an empty entry list", () => {
+  const result = parseTopics([]);
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.deepEqual(result.positions, []);
+});
+
 test("parseAddress and parseChunk enforce bounds", () => {
   const address = parseAddress("0x00000000000000000000000000000000000000FF");
   assert.equal(address.ok, true);
@@ -83,6 +90,10 @@ test("chunkWindow never crosses the upper bound", () => {
   assert.throws(() => chunkWindow({ from: 1, to: 2 }, 0), RangeError);
 });
 
+test("chunkWindow keeps a single block window intact", () => {
+  assert.deepEqual(chunkWindow({ from: 68, to: 68 }, 500), [{ from: 68, to: 68 }]);
+});
+
 test("buildFilters emits one filter per chunk", () => {
   const filters = buildFilters({ from: 100, to: 104 }, { topics: [], address: null, chunkSize: 2 });
   assert.equal(filters.length, 3);
@@ -99,4 +110,9 @@ test("buildFilter attaches address and topics only when supplied", () => {
   );
   assert.deepEqual(full.topics, [[TRANSFER]]);
   assert.equal(toHex(255), "0xff");
+});
+
+test("toHex rejects negative and unsafe values", () => {
+  assert.throws(() => toHex(-1), RangeError);
+  assert.throws(() => toHex(Number.MAX_SAFE_INTEGER + 2), RangeError);
 });
